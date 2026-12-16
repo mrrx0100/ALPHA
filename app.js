@@ -1,7 +1,4 @@
-import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword as signIn,createUserWithEmailAndPassword as signUp,signOut,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,addDoc,collection,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import {config} from './config.js';
+import {initializeApp,getAuth,onAuthStateChanged,signInWithEmailAndPassword as signIn,signOut,signInAnonymously,getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,addDoc,collection,serverTimestamp} from './local.js';
 import {answer} from './bot.js';
 
 const GUILDS=['KING','FIRE','ZERO','ECLIPSE','STELLAR','NOVA'];
@@ -17,7 +14,7 @@ const run=f=>async()=>{try{await f()}catch(e){console.error(e);alert(L('تعذّ
 const click=(s,f)=>$(s).onclick=run(f);
 const email=n=>n.includes('@')?n:[...new TextEncoder().encode(n.toLowerCase())].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,60)+'@alpha.app';
 
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app);
+const app=initializeApp(),auth=getAuth(app),db=getFirestore(app);
 
 async function load(){
   me=null;admin=false;$('#news').textContent='';
@@ -44,8 +41,8 @@ function render(){
   run(views[tab])();
 }
 function login(){
-  box(`<h2>${L('دخول المطور','Developer sign in')}</h2><input id="n" type="email" placeholder="Email"><input id="pw" type="password" placeholder="${L('كلمة المرور','Password')}"><button class="main" id="in">${L('دخول','Sign in')}</button><button id="back">${L('رجوع','Back')}</button>`);
-  click('#in',()=>signIn(auth,$('#n').value.trim(),$('#pw').value));
+  box(`<h2>${L('دخول المطور','Developer sign in')}</h2><input id="pw" type="password" placeholder="${L('كلمة المرور','Password')}"><button class="main" id="in">${L('دخول','Sign in')}</button><button id="back">${L('رجوع','Back')}</button>`);
+  click('#in',()=>signIn(auth,'',$('#pw').value));
   $('#back').onclick=render;
 }
 function join(){
@@ -56,7 +53,7 @@ function join(){
 const send=(type,to,text)=>addDoc(collection(db,'reports'),{uid:user.uid,nick:me?.nick||'Mr.X',type,to,text,at:serverTimestamp()});
 function form(title,type,choices){
   box(`<h2>${title}</h2><select id="to">${opts(choices)}</select><textarea id="x" rows="5" maxlength="1500" placeholder="${L('اكتب التفاصيل والأدلة','Write the details and evidence')}"></textarea><button class="main" id="s">${L('إرسال','Send')}</button>`);
-  click('#s',async()=>{const x=$('#x').value.trim();if(!x)return;await send(type,$('#to').value,x);$('#x').value='';alert(L('تم الإرسال','Sent'))});
+  click('#s',async()=>{const x=$('#x').value.trim();if(!x)return;window.open('https://wa.me/?text='+encodeURIComponent(type+' → '+$('#to').value+'\n'+(me?.nick||'Mr.X')+': '+x));await send(type,$('#to').value,x);$('#x').value='';alert(L('تم الإرسال','Sent'))});
 }
 const views={
   profile(){
