@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{db}/documents {
+  function signed(){return request.auth!=null;}
+  function admin(){return signed()&&exists(/databases/$(db)/documents/admins/$(request.auth.uid));}
+  function own(u){return signed()&&request.auth.uid==u;}
+  function me(){return /databases/$(db)/documents/users/$(request.auth.uid);}
+  match /admins/{u}{allow read: if own(u); allow write: if false;}
+  match /users/{u}{
+   allow read: if own(u)||admin();
+   allow create: if own(u)
+    && request.resource.data.keys().hasOnly(['nick','guild','rank','balance','banned'])
+    && request.resource.data.nick is string && request.resource.data.nick.size()>0 && request.resource.data.nick.size()<=25
+    && request.resource.data.rank==0 && request.resource.data.balance==0 && request.resource.data.banned==false;
+   allow update, delete: if admin();
+  }
+  match /reports/{r}{
+   allow create: if signed() && get(me()).data.banned==false
+    && request.resource.data.keys().hasOnly(['uid','nick','type','to','text','at'])
+    && request.resource.data.uid==request.auth.uid
+    && request.resource.data.nick==get(me()).data.nick
+    && request.resource.data.text is string && request.resource.data.text.size()<=1500
+    && request.resource.data.type in ['report','support']
+    && request.resource.data.to in ['admin','founder','emperor','vice']
+    && request.resource.data.at==request.time;
+   allow read, delete: if admin();
+  }
+  match /guilds/{g}{allow read: if signed(); allow write: if admin();}
+  match /meta/{d}{allow read: if signed(); allow write: if admin();}
+ }
+}
