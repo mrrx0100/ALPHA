@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مملكة ألفا | Alpha Kingdom</title>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#d9b35b;--t:#f3ead8;--p:#24103f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px/1.7 Tajawal,sans-serif;color:var(--t);background:radial-gradient(ellipse at 50% -10%,#55267f,transparent 60%),repeating-linear-gradient(45deg,#d9b35b0a 0 1px,transparent 1px 28px),repeating-linear-gradient(-45deg,#d9b35b0a 0 1px,transparent 1px 28px),#130a26 fixed}
+main{max-width:720px;margin:auto;padding:16px}
+h1,h2,h3{font-family:'Reem Kufi',serif;color:var(--g);margin:.3em 0}
+header{text-align:center}header h1{font-size:2.4rem}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+button,input,select,textarea{font:inherit;width:100%;padding:10px;margin:4px 0;border-radius:6px;border:1px solid #d9b35b77;background:#1b0d33;color:var(--t)}
+button{cursor:pointer}button.on,.main{background:var(--g);color:var(--p);font-weight:700}
+.box{background:#24103fdd;border:1px solid var(--g);outline:1px solid #d9b35b55;outline-offset:4px;border-radius:120px 120px 8px 8px/40px 40px 8px 8px;padding:24px 18px;margin:18px 0}
+.row{border-bottom:1px solid #d9b35b44;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+small{opacity:.75}
+</style>
+</head>
+<body><main>
+<header><h1>♛ <span id="title"></span></h1><p id="motto"></p><button id="lang" style="width:auto"></button></header>
+<p id="news" style="text-align:center"></p>
+<nav id="nav"></nav><div id="view"></div>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
