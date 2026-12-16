@@ -1,5 +1,5 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword as signIn,createUserWithEmailAndPassword as signUp,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword as signIn,createUserWithEmailAndPassword as signUp,signOut,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,addDoc,collection,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {config} from './config.js';
 import {answer} from './bot.js';
@@ -35,7 +35,7 @@ function render(){
   $('#motto').textContent=L('صناعة المجد تبدأ من هنا','Glory is forged here');
   $('#lang').textContent=L('English','العربية');
   $('#nav').innerHTML='';
-  if(!user)return login();
+  if(!user)return join();
   if(!me&&!admin)return join();
   const tabs=[['profile','ملفي','Profile'],['report','بلاغ','Report'],['ai','المساعد','Assistant'],['contact','الدعم','Support'],['arena','ساحة المجد','Glory Arena'],['info','معلومات','Info']];
   if(admin)tabs.push(['admin','الإدارة','Admin']);
@@ -44,14 +44,14 @@ function render(){
   run(views[tab])();
 }
 function login(){
-  box(`<h2>${L('بوابة المملكة','Kingdom Gate')}</h2><input id="n" maxlength="25" placeholder="${L('اللقب','Nickname')}"><input id="pw" type="password" placeholder="${L('كلمة المرور (8 أحرف على الأقل)','Password (8+ characters)')}"><button class="main" id="in">${L('دخول','Sign in')}</button><button id="up">${L('حساب جديد','Create account')}</button>`);
-  const go=f=>async()=>{if($('#pw').value.length<8)throw Error('password');await f(auth,email($('#n').value.trim()),$('#pw').value)};
-  click('#in',go(signIn));click('#up',go(signUp));
+  box(`<h2>${L('دخول المطور','Developer sign in')}</h2><input id="n" type="email" placeholder="Email"><input id="pw" type="password" placeholder="${L('كلمة المرور','Password')}"><button class="main" id="in">${L('دخول','Sign in')}</button><button id="back">${L('رجوع','Back')}</button>`);
+  click('#in',()=>signIn(auth,$('#n').value.trim(),$('#pw').value));
+  $('#back').onclick=render;
 }
 function join(){
-  box(`<h2>${L('اختر نقابتك','Choose your guild')}</h2><select id="g">${opts(GUILDS.map(g=>[g,g]))}</select><input id="c" type="password" placeholder="${L('رمز النقابة','Guild code')}"><input id="n" maxlength="25" placeholder="${L('لقب الأنمي','Anime nickname')}"><button class="main" id="j">${L('انضم','Join')}</button><button id="out">${L('خروج','Sign out')}</button>`);
-  click('#j',async()=>{await setDoc(doc(db,'users',user.uid),{nick:$('#n').value.trim(),guild:$('#g').value,code:$('#c').value,rank:0,balance:0,banned:false});await load()});
-  click('#out',()=>signOut(auth));
+  box(`<h2>${L('اختر نقابتك','Choose your guild')}</h2><select id="g">${opts(GUILDS.map(g=>[g,g]))}</select><input id="n" maxlength="25" placeholder="${L('لقب الأنمي','Anime nickname')}"><button class="main" id="j">${L('ادخل المملكة','Enter the kingdom')}</button><button id="dev">${L('دخول المطور','Developer sign in')}</button>`);
+  click('#j',async()=>{const nick=$('#n').value.trim(),guild=$('#g').value;if(!nick)return;if(!auth.currentUser)await signInAnonymously(auth);user=auth.currentUser;await setDoc(doc(db,'users',user.uid),{nick,guild,rank:0,balance:0,banned:false});await load()});
+  $('#dev').onclick=login;
 }
 const send=(type,to,text)=>addDoc(collection(db,'reports'),{uid:user.uid,nick:me?.nick||'Mr.X',type,to,text,at:serverTimestamp()});
 function form(title,type,choices){
@@ -61,8 +61,8 @@ function form(title,type,choices){
 const views={
   profile(){
     const p=me||{nick:'Mr.X',guild:'—',rank:7,balance:0};
-    box(`<h2>${esc(p.nick)}</h2><div class="row">${L('النقابة','Guild')}: ${esc(p.guild)}</div><div class="row">${L('الرتبة','Rank')}: ${L(...RANKS[p.rank])}</div><div class="row">${L('الرصيد الافتراضي','Virtual balance')}: ${Number(p.balance)} 🪙</div><button id="out">${L('خروج','Sign out')}</button>`);
-    click('#out',()=>signOut(auth));
+    box(`<h2>${esc(p.nick)}</h2><div class="row">${L('النقابة','Guild')}: ${esc(p.guild)}</div><div class="row">${L('الرتبة','Rank')}: ${L(...RANKS[p.rank])}</div><div class="row">${L('الرصيد الافتراضي','Virtual balance')}: ${Number(p.balance)} 🪙</div>${user.isAnonymous?'':'<button id="out">⎋</button>'}`);
+    if(!user.isAnonymous)click('#out',()=>signOut(auth));
   },
   report(){form(L('الإبلاغ عن عضو','Report a member'),'report',[['admin',L('إلى الإدارة','To administration')]])},
   contact(){form(L('تواصل مع الدعم','Contact support'),'support',[['founder',L('المؤسس غوكو','Founder Goku')],['emperor',L('الإمبراطور سايتاما','Emperor Saitama')],['vice',L('نائب الإمبراطور توكا','Vice Emperor Toka')]])},
@@ -79,11 +79,11 @@ const views={
   info(){box(`<h2>${L('معلومات','Info')}</h2><div class="row">${L('المطوّر','Developer')}: Mr.X</div><div class="row">${L('البريد / الهاتف: غير معروف','Email / phone: unknown')}</div>`)},
   async admin(){
     const [users,reports]=await Promise.all([all('users'),all('reports')]);
-    box(`<h2>Mr.X ⚙️</h2><h3>${L('الإعلان والنقابات','News and guilds')}</h3><input id="nw" placeholder="${L('إعلان','Announcement')}"><button id="ns">${L('نشر','Publish')}</button><select id="g">${opts(GUILDS.map(g=>[g,g]))}</select><input id="c" placeholder="${L('رمز جديد','New code')}"><input id="pt" type="number" placeholder="${L('النقاط','Points')}"><button id="gs">${L('حفظ','Save')}</button>
+    box(`<h2>Mr.X ⚙️</h2><h3>${L('الإعلان والنقابات','News and guilds')}</h3><input id="nw" placeholder="${L('إعلان','Announcement')}"><button id="ns">${L('نشر','Publish')}</button><select id="g">${opts(GUILDS.map(g=>[g,g]))}</select><input id="pt" type="number" placeholder="${L('النقاط','Points')}"><button id="gs">${L('حفظ','Save')}</button>
     <h3>${L('الأعضاء','Members')}</h3>${users.map(u=>`<details class="row" data-u="${u.id}"><summary>${esc(u.nick)} (${esc(u.guild)})</summary><input name="nick" value="${esc(u.nick)}"><select name="guild">${opts(GUILDS.map(g=>[g,g]),u.guild)}</select><select name="rank">${opts(ranks(),u.rank)}</select><input name="balance" type="number" value="${Number(u.balance)}"><label><input name="banned" type="checkbox" style="width:auto" ${u.banned?'checked':''}> ${L('محظور','Banned')}</label><button class="save">${L('حفظ','Save')}</button><button class="del">${L('حذف','Delete')}</button></details>`).join('')}
     <h3>${L('البلاغات والرسائل','Reports and messages')}</h3>${reports.sort((a,b)=>b.at?.seconds-a.at?.seconds).map(r=>`<div class="row">${esc(r.type)} → ${esc(r.to)} | ${esc(r.nick)}\n${esc(r.text)}<button data-r="${r.id}">${L('حذف','Delete')}</button></div>`).join('')}`);
     click('#ns',async()=>{await setDoc(doc(db,'meta','news'),{text:$('#nw').value});await load()});
-    click('#gs',async()=>{const g=$('#g').value;if($('#c').value)await setDoc(doc(db,'codes',g),{code:$('#c').value});if($('#pt').value)await setDoc(doc(db,'guilds',g),{points:+$('#pt').value});alert('✓')});
+    click('#gs',async()=>{const g=$('#g').value;if($('#pt').value)await setDoc(doc(db,'guilds',g),{points:+$('#pt').value});alert('✓')});
     document.querySelectorAll('[data-u]').forEach(d=>{
       const ref=doc(db,'users',d.dataset.u),v=n=>d.querySelector(`[name=${n}]`);
       d.querySelector('.save').onclick=run(async()=>{await updateDoc(ref,{nick:v('nick').value,guild:v('guild').value,rank:+v('rank').value,balance:+v('balance').value,banned:v('banned').checked});alert('✓')});
